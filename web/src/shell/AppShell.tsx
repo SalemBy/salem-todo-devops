@@ -30,9 +30,12 @@ export function AppShell() {
   const { pathname } = useLocation()
   const [creating, setCreating] = useState(false)
   // The deepest route that names itself titles the page; routes declare it in their handle.
-  const page = useMatches()
-    .map((match) => match.handle as PageHandle | undefined)
-    .findLast((handle) => handle?.title)
+  const named = useMatches().findLast((match) => (match.handle as PageHandle | undefined)?.title)
+  const handle = named?.handle as PageHandle | undefined
+  const page = handle && {
+    title: handle.title,
+    crumb: handle.crumb ?? (handle.crumbParam ? named?.params[handle.crumbParam] : undefined),
+  }
   usePageTitle(page?.title)
 
   if (me.isPending) return null

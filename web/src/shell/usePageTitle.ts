@@ -4,6 +4,8 @@ import { useEffect } from 'react'
 export interface PageHandle {
   title: string
   crumb?: string
+  /** A route parameter to show as the crumb, such as `key` for a project's pages. */
+  crumbParam?: string
 }
 
 /** Names the page in the window title, so tabs, history and screen readers can tell pages apart. */
