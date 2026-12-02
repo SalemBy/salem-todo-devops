@@ -4,8 +4,8 @@ import { fetchProject } from './queries'
 
 /**
  * Where logging in goes. A page to return to (`next`) always wins; otherwise the last project
- * opened, while it is still active. A project that is archived or gone is forgotten; one the
- * server could not be asked about is kept for next time. Either way you land on All projects.
+ * opened, while it is still active. A project that is archived or gone (404) is forgotten; after
+ * any other failure it is kept for next time. Either way you land on All projects.
  */
 export async function landingPath(next: string): Promise<string> {
   if (next !== '/') return next
@@ -16,7 +16,9 @@ export async function landingPath(next: string): Promise<string> {
     if (project.active) return `/projects/${project.key}/board`
     forgetProject(id)
   } catch (error) {
-    if (!(error instanceof ApiError && error.status === 0)) forgetProject(id)
+    // Only a 404 says the project is gone (or no longer yours). Anything else, a server error, a
+    // 429 or no connection, is temporary: keep it so the next login can try again.
+    if (error instanceof ApiError && error.status === 404) forgetProject(id)
   }
   return '/'
 }

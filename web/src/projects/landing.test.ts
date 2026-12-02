@@ -54,6 +54,13 @@ describe('landingPath', () => {
     expect(localStorage.getItem(STORED)).toBe('3')
   })
 
+  it.each([500, 503, 429])('keeps the last project after a temporary %i', async (status) => {
+    localStorage.setItem(STORED, '3')
+    answer(() => problem(status, 'Try again later'))
+    expect(await landingPath('/')).toBe('/')
+    expect(localStorage.getItem(STORED)).toBe('3')
+  })
+
   it('goes to All projects when nothing is remembered', async () => {
     const fetch = answer()
     expect(await landingPath('/')).toBe('/')
