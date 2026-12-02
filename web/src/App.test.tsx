@@ -6,6 +6,7 @@ import { api } from './api/client'
 import { App } from './App'
 import { createQueryClient } from './queryClient'
 import { routes } from './routes'
+import { live } from './test/renderApp'
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -26,9 +27,12 @@ const ada = {
 function setup(path: string, me: () => Response, retry = true) {
   vi.stubGlobal(
     'fetch',
-    vi.fn<(input: string) => Promise<Response>>(async (input) =>
-      input === '/api/auth/me' ? me() : unauthorized(),
-    ),
+    vi.fn<(input: string) => Promise<Response>>(async (input) => {
+      if (input === '/api/auth/me') return me()
+      // The shell's sidebar lists projects; answer it like the session does.
+      if (input === '/api/projects?active=true') return me().ok ? json(200, []) : me()
+      return unauthorized()
+    }),
   )
   const router = createMemoryRouter(routes, { initialEntries: [path] })
   const queryClient = createQueryClient()
@@ -123,8 +127,9 @@ describe('App', () => {
       false,
     )
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Session store unavailable')
+    const alert = await live('alert')
+    expect(alert).toHaveTextContent('Session store unavailable')
     expect(screen.getByRole('button', { name: 'Try again' })).toBeVisible()
-    expect(screen.getByRole('main')).toContainElement(screen.getByRole('alert'))
+    expect(screen.getByRole('main')).toContainElement(alert)
   })
 })

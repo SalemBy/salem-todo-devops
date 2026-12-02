@@ -3,7 +3,9 @@ import { LoginPage } from './auth/LoginPage'
 import { RegisterPage } from './auth/RegisterPage'
 import { VerifyEmailPage } from './auth/VerifyEmailPage'
 import { AppShell } from './shell/AppShell'
-import { AllProjectsPage, NotFoundPage } from './shell/Pages'
+import { AllProjectsPage } from './projects/AllProjectsPage'
+import { BoardPage } from './projects/BoardPage'
+import { NotFoundPage } from './shell/Pages'
 import type { PageHandle } from './shell/usePageTitle'
 
 // Development builds only; production builds drop the gallery and its code.
@@ -31,6 +33,11 @@ export const routes: RouteObject[] = [
         index: true,
         element: <AllProjectsPage />,
         handle: { title: 'All projects' } satisfies PageHandle,
+      },
+      {
+        path: 'projects/:key/board',
+        element: <BoardPage />,
+        handle: { title: 'Board', isProjectPage: true } satisfies PageHandle,
       },
       {
         path: '*',

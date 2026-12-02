@@ -1,5 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react'
-import { createMemoryRouter } from 'react-router'
+import { createMemoryRouter, type RouteObject } from 'react-router'
 import { expect, vi } from 'vitest'
 import { App } from '../App'
 import { createQueryClient } from '../queryClient'
@@ -21,11 +21,13 @@ export const problem = (status: number, detail: string, errors: unknown[] = [], 
 
 /**
  * Renders the whole app at `entry` with fetch answered per "METHOD /api/path". CSRF is answered for
- * you; any other request gets a 404. Returns the router and a log of the requests made.
+ * you; any other request gets a 404. Returns the router and a log of the requests made. Pass
+ * `appRoutes` to mount one component on its own instead of the app's pages.
  */
 export function renderApp(
   entry: string | { pathname: string; search?: string; state?: unknown },
   answers: Record<string, Answer>,
+  appRoutes: RouteObject[] = routes,
 ) {
   const requests: Array<{ key: string; body: unknown }> = []
   vi.stubGlobal(
@@ -39,7 +41,7 @@ export function renderApp(
       return answer ? answer(body) : problem(404, 'Not found')
     }),
   )
-  const router = createMemoryRouter(routes, { initialEntries: [entry] })
+  const router = createMemoryRouter(appRoutes, { initialEntries: [entry] })
   const queryClient = createQueryClient()
   render(<App router={router} queryClient={queryClient} />)
   return {

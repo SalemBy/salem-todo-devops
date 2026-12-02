@@ -4,6 +4,8 @@ import { useEffect } from 'react'
 export interface PageHandle {
   title: string
   crumb?: string
+  /** A page of one project (its `:key` parameter): the shell names the project and offers its menu. */
+  isProjectPage?: boolean
 }
 
 /** Names the page in the window title, so tabs, history and screen readers can tell pages apart. */

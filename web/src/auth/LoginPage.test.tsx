@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../App'
 import { createQueryClient } from '../queryClient'
 import { routes } from '../routes'
-import { live } from '../test/renderApp'
+import { project } from '../test/fixtures'
+import { json as reply, live, renderApp } from '../test/renderApp'
 
 const ada = {
   id: 1,
@@ -66,6 +67,21 @@ describe('LoginPage', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/projects/SALEM/board'))
     expect(queryClient.getQueryData(['me'])).toEqual(ada)
+  })
+
+  it('lands in the last project opened when there is no page to return to', async () => {
+    localStorage.setItem('salem.lastProjectId', '3')
+    const { router } = renderApp('/login', {
+      'POST /api/auth/login': () => reply(200, ada),
+      'GET /api/auth/me': () => reply(200, ada),
+      'GET /api/projects/3': () => reply(200, project({ id: 3, key: 'ALP' })),
+      'GET /api/projects?active=true': () => reply(200, [project({ id: 3, key: 'ALP' })]),
+    })
+
+    await fillAndSubmit()
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/projects/ALP/board'))
+    localStorage.clear()
   })
 
   it('a crafted next lands on all projects', async () => {

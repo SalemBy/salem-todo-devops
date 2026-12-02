@@ -4,16 +4,22 @@ import { Button } from '@astryxdesign/core/Button'
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu'
 import { Heading } from '@astryxdesign/core/Heading'
 import { Layout, LayoutContent, LayoutHeader } from '@astryxdesign/core/Layout'
+import { Link } from '@astryxdesign/core/Link'
 import { SideNav, SideNavHeading, SideNavItem, SideNavSection } from '@astryxdesign/core/SideNav'
 import { Stack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { LayoutGrid } from 'lucide-react'
-import { Outlet, useLocation, useMatches } from 'react-router'
+import { useState } from 'react'
+import { Outlet, useLocation, useMatches, useNavigate } from 'react-router'
 import { ApiError } from '../api/client'
 import { useCurrentAccount } from '../auth/useCurrentAccount'
 import { useLogout } from '../auth/useLogout'
 import { CatMark } from '../brand/CatMark'
 import { ApiErrorBanner } from '../components/ApiErrorBanner'
+import { ProjectDialog } from '../projects/ProjectDialog'
+import { ProjectMenu } from '../projects/ProjectMenu'
+import { useProjectByKey } from '../projects/queries'
+import { ProjectNav } from './ProjectNav'
 import { usePageTitle, type PageHandle } from './usePageTitle'
 
 /**
@@ -25,11 +31,19 @@ export function AppShell() {
   const me = useCurrentAccount()
   const logout = useLogout()
   const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const [creating, setCreating] = useState(false)
   // The deepest route that names itself titles the page; routes declare it in their handle.
-  const page = useMatches()
-    .map((match) => match.handle as PageHandle | undefined)
-    .findLast((handle) => handle?.title)
-  usePageTitle(page?.title)
+  const named = useMatches().findLast((match) => (match.handle as PageHandle | undefined)?.title)
+  const handle = named?.handle as PageHandle | undefined
+  // Project pages are named after their project; a key that is not found names no project at all.
+  const projectKey = handle?.isProjectPage ? named?.params.key : undefined
+  const projects = useProjectByKey(projectKey ?? '')
+  const project = projects.project
+  // Only a loaded list can say a key is missing; a failed load is the page's error to show.
+  const notFound = projectKey !== undefined && !projects.isPending && !projects.isError && !project
+  const title = notFound ? 'Project not found' : handle?.title
+  usePageTitle(title)
 
   if (me.isPending) return null
   if (me.isError) {
@@ -70,6 +84,7 @@ export function AppShell() {
               isSelected={pathname === '/'}
             />
           </SideNavSection>
+          <ProjectNav onCreate={() => setCreating(true)} />
         </SideNav>
       }
     >
@@ -79,10 +94,24 @@ export function AppShell() {
           <LayoutHeader hasDivider padding={4}>
             <Stack direction="horizontal" hAlign="between" vAlign="center">
               <Stack direction="horizontal" gap={2} vAlign="center">
-                {page?.crumb && <Text color="secondary">{page.crumb} /</Text>}
-                {page && <Heading level={1}>{page.title}</Heading>}
+                {projectKey && project && (
+                  <>
+                    <Link href={`/projects/${project.key}/board`}>{project.name}</Link>
+                    <Text color="secondary" aria-hidden>
+                      /
+                    </Text>
+                  </>
+                )}
+                {!projectKey && handle?.crumb && <Text color="secondary">{handle.crumb} /</Text>}
+                {title && <Heading level={1}>{title}</Heading>}
               </Stack>
               <Stack direction="horizontal" gap={2} vAlign="center">
+                {projectKey && project && (
+                  <ProjectMenu
+                    project={project}
+                    onArchived={() => void navigate('/', { replace: true })}
+                  />
+                )}
                 <DropdownMenu
                   button={{
                     label: me.data.displayName,
@@ -102,6 +131,7 @@ export function AppShell() {
           </LayoutContent>
         }
       />
+      <ProjectDialog isOpen={creating} onClose={() => setCreating(false)} />
     </AstryxAppShell>
   )
 }

@@ -13,6 +13,7 @@ import { ApiErrorBanner } from '../components/ApiErrorBanner'
 import { AuthLayout } from './AuthLayout'
 import { fieldStatus, INVALID_EMAIL, refusedEmail } from './fieldStatus'
 import { Notice } from './formParts'
+import { landingPath } from '../projects/landing'
 import { safeNext } from './safeNext'
 
 export type SignInNotice = 'verified' | 'loggedOut' | 'returning'
@@ -48,9 +49,10 @@ export function LoginPage() {
 
   const login = useMutation({
     mutationFn: (body: LoginRequest) => api.post<AccountResponse>('/auth/login', body),
-    onSuccess: (account) => {
+    // Resolving the landing page is part of logging in, so the button keeps spinning until it is known.
+    onSuccess: async (account) => {
       queryClient.setQueryData(['me'], account)
-      void navigate(next, { replace: true })
+      await navigate(await landingPath(next), { replace: true })
     },
   })
 
