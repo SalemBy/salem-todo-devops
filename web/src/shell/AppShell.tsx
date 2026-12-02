@@ -7,13 +7,16 @@ import { Layout, LayoutContent, LayoutHeader } from '@astryxdesign/core/Layout'
 import { SideNav, SideNavHeading, SideNavItem, SideNavSection } from '@astryxdesign/core/SideNav'
 import { Stack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
-import { LayoutGrid } from 'lucide-react'
+import { LayoutGrid, Plus } from 'lucide-react'
+import { useState } from 'react'
 import { Outlet, useLocation, useMatches } from 'react-router'
 import { ApiError } from '../api/client'
 import { useCurrentAccount } from '../auth/useCurrentAccount'
 import { useLogout } from '../auth/useLogout'
 import { CatMark } from '../brand/CatMark'
 import { ApiErrorBanner } from '../components/ApiErrorBanner'
+import { ProjectDialog } from '../projects/ProjectDialog'
+import { ProjectNav } from './ProjectNav'
 import { usePageTitle, type PageHandle } from './usePageTitle'
 
 /**
@@ -25,6 +28,7 @@ export function AppShell() {
   const me = useCurrentAccount()
   const logout = useLogout()
   const { pathname } = useLocation()
+  const [creating, setCreating] = useState(false)
   // The deepest route that names itself titles the page; routes declare it in their handle.
   const page = useMatches()
     .map((match) => match.handle as PageHandle | undefined)
@@ -54,6 +58,14 @@ export function AppShell() {
       contentPadding={0}
       sideNav={
         <SideNav
+          footer={
+            <Button
+              label="New project"
+              icon={<Plus aria-hidden size={16} />}
+              variant="ghost"
+              onClick={() => setCreating(true)}
+            />
+          }
           header={
             <SideNavHeading
               heading="Salem Todo DevOps"
@@ -70,6 +82,7 @@ export function AppShell() {
               isSelected={pathname === '/'}
             />
           </SideNavSection>
+          <ProjectNav />
         </SideNav>
       }
     >
@@ -102,6 +115,7 @@ export function AppShell() {
           </LayoutContent>
         }
       />
+      <ProjectDialog isOpen={creating} onClose={() => setCreating(false)} />
     </AstryxAppShell>
   )
 }

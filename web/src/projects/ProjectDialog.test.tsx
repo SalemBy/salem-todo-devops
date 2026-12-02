@@ -2,23 +2,11 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ProjectResponse } from '../api/types'
+import { project } from '../test/fixtures'
 import { json, problem, renderApp } from '../test/renderApp'
 import { ProjectDialog } from './ProjectDialog'
 
 const KEY_RULE = 'Key must contain 2 to 10 uppercase letters or digits and start with a letter'
-
-const project = (overrides: Partial<ProjectResponse> = {}): ProjectResponse => ({
-  id: 5,
-  name: 'Alpha',
-  key: 'ALP',
-  description: 'First',
-  active: true,
-  createdAt: '2026-11-01T10:00:00Z',
-  updatedAt: '2026-11-01T10:00:00Z',
-  createdByAccountId: 1,
-  role: 'OWNER',
-  ...overrides,
-})
 
 function open(answers: Parameters<typeof renderApp>[1], existing?: ProjectResponse) {
   return renderApp('/', answers, [
@@ -66,7 +54,9 @@ describe('ProjectDialog, creating', () => {
     const { sent } = open({})
     await fill('', 'ALP')
     await create()
-    expect(await screen.findByText('Name is required')).toBeInTheDocument()
+    expect(await screen.findByRole('textbox', { name: /^Name/ })).toHaveAccessibleDescription(
+      expect.stringContaining('Name is required'),
+    )
     expect(sent('POST /api/projects')).toHaveLength(0)
   })
 

@@ -26,9 +26,12 @@ const ada = {
 function setup(path: string, me: () => Response, retry = true) {
   vi.stubGlobal(
     'fetch',
-    vi.fn<(input: string) => Promise<Response>>(async (input) =>
-      input === '/api/auth/me' ? me() : unauthorized(),
-    ),
+    vi.fn<(input: string) => Promise<Response>>(async (input) => {
+      if (input === '/api/auth/me') return me()
+      // The shell's sidebar lists projects; answer it like the session does.
+      if (input === '/api/projects?active=true') return me().ok ? json(200, []) : me()
+      return unauthorized()
+    }),
   )
   const router = createMemoryRouter(routes, { initialEntries: [path] })
   const queryClient = createQueryClient()
