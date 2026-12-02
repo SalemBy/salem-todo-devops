@@ -1,5 +1,7 @@
+import { useToast } from '@astryxdesign/core/Toast'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api } from '../api/client'
+import { ApiError, api } from '../api/client'
+import { forgetProject } from './lastProject'
 import type { CreateProjectRequest, ProjectResponse, UpdateProjectRequest } from '../api/types'
 
 /**
@@ -53,11 +55,38 @@ export function useUpdateProject(id: number) {
   })
 }
 
-export function useArchiveProject(id: number) {
+/**
+ * Archives a project. What follows an archive (forgetting it as the last project, the toast,
+ * `onGone` leaving its page) lives here rather than in per-call `mutate` callbacks: those are
+ * skipped once the menu unmounts, which a list refresh can do while the request is in flight.
+ * A 404 means you were removed from the project, so it is gone for you too.
+ */
+export function useArchiveProject(project: ProjectResponse, onGone?: () => void) {
   const refresh = useRefreshProjects()
+  const showToast = useToast()
   return useMutation({
-    mutationFn: () => api.delete(`/projects/${id}`),
-    // A 409 or 404 also means the list is out of date.
+    mutationFn: () => api.delete(`/projects/${project.id}`),
+    onSuccess: () => {
+      forgetProject(project.id)
+      showToast({ body: `${project.name} archived` })
+      onGone?.()
+    },
+    onError: (error) => {
+      const gone = error instanceof ApiError && error.status === 404
+      showToast({
+        type: 'error',
+        body: gone
+          ? `${project.name} is no longer available to you.`
+          : error instanceof ApiError
+            ? error.detail
+            : 'Something went wrong. Try again in a moment.',
+      })
+      if (gone) {
+        forgetProject(project.id)
+        onGone?.()
+      }
+    },
+    // Any answer, a refusal too, means the list may be out of date.
     onSettled: refresh,
   })
 }

@@ -17,6 +17,29 @@ afterEach(() => {
 })
 
 describe('the Board page', () => {
+  it('leaves for All projects after archiving, even if the list refreshed first', async () => {
+    let archived = false
+    let finishDelete: (response: Response) => void = () => {}
+    const { router, queryClient } = renderApp('/projects/ALP/board', {
+      'GET /api/auth/me': () => json(200, ada),
+      [PROJECTS]: () => json(200, archived ? [] : [alpha]),
+      'DELETE /api/projects/3': () => {
+        archived = true
+        return new Promise<Response>((resolve) => (finishDelete = resolve))
+      },
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for Alpha' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Archive' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Archive project' }))
+    await queryClient.refetchQueries({ queryKey: ['projects'] })
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Actions for Alpha' })).toBeNull(),
+    )
+    finishDelete(new Response(null, { status: 204 }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    expect(localStorage.getItem(STORED)).toBeNull()
+  })
+
   it('leaves for All projects when the archive finds the project gone', async () => {
     let removed = false
     const { router } = renderApp('/projects/ALP/board', {

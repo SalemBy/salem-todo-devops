@@ -3,13 +3,10 @@ import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu'
 import { HStack, VStack } from '@astryxdesign/core/Layout'
 import { Text } from '@astryxdesign/core/Text'
-import { useToast } from '@astryxdesign/core/Toast'
 import { Ellipsis } from 'lucide-react'
 import { useState } from 'react'
-import { ApiError } from '../api/client'
 import type { ProjectResponse } from '../api/types'
 import { can } from './capabilities'
-import { forgetProject } from './lastProject'
 import { ProjectDialog } from './ProjectDialog'
 import { useArchiveProject } from './queries'
 
@@ -70,8 +67,7 @@ function ArchiveDialog({
   project: ProjectResponse
   onArchived?: () => void
 }) {
-  const archive = useArchiveProject(project.id)
-  const showToast = useToast()
+  const archive = useArchiveProject(project, onArchived)
   const close = () => {
     archive.reset()
     onClose()
@@ -93,34 +89,8 @@ function ArchiveDialog({
             label="Archive project"
             variant="destructive"
             isLoading={archive.isPending}
-            onClick={() =>
-              archive.mutate(undefined, {
-                onSuccess: () => {
-                  forgetProject(project.id)
-                  showToast({ body: `${project.name} archived` })
-                  close()
-                  onArchived?.()
-                },
-                // A toast, not a banner: the refreshed list may drop this project and with it the
-                // dialog. A 404 means you were removed from it, so it is gone for you as well.
-                onError: (error) => {
-                  const gone = error instanceof ApiError && error.status === 404
-                  showToast({
-                    type: 'error',
-                    body: gone
-                      ? `${project.name} is no longer available to you.`
-                      : error instanceof ApiError
-                        ? error.detail
-                        : 'Something went wrong. Try again in a moment.',
-                  })
-                  close()
-                  if (gone) {
-                    forgetProject(project.id)
-                    onArchived?.()
-                  }
-                },
-              })
-            }
+            // Only closing belongs to this dialog; everything an archive leads to is in the hook.
+            onClick={() => archive.mutate(undefined, { onSettled: close })}
           />
         </HStack>
       </VStack>

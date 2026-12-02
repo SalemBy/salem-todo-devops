@@ -113,6 +113,33 @@ describe('All projects', () => {
     ).toBeInTheDocument()
   })
 
+  it('forgets the archived project even when its row is already gone', async () => {
+    localStorage.setItem('salem.lastProjectId', '3')
+    let archived = false
+    let finishDelete: (response: Response) => void = () => {}
+    const { queryClient } = renderApp('/', {
+      'GET /api/auth/me': () => json(200, ada),
+      [PROJECTS]: () => json(200, archived ? [] : [owned]),
+      'DELETE /api/projects/3': () => {
+        archived = true
+        return new Promise<Response>((resolve) => (finishDelete = resolve))
+      },
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for Owned' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Archive' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Archive project' }))
+    // The list refreshes (window focus, another tab) while the archive is in flight: the row
+    // and its dialog are gone before the server answers.
+    await queryClient.refetchQueries({ queryKey: ['projects'] })
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Actions for Owned' })).toBeNull(),
+    )
+    finishDelete(new Response(null, { status: 204 }))
+    await waitFor(() => expect(localStorage.getItem('salem.lastProjectId')).toBeNull())
+    expect(await screen.findByText('Owned archived')).toBeInTheDocument()
+    localStorage.clear()
+  })
+
   it('opens edit from the actions menu', async () => {
     renderApp('/', {
       'GET /api/auth/me': () => json(200, ada),
