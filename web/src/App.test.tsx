@@ -6,6 +6,7 @@ import { api } from './api/client'
 import { App } from './App'
 import { createQueryClient } from './queryClient'
 import { routes } from './routes'
+import { live } from './test/renderApp'
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -126,8 +127,9 @@ describe('App', () => {
       false,
     )
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Session store unavailable')
+    const alert = await live('alert')
+    expect(alert).toHaveTextContent('Session store unavailable')
     expect(screen.getByRole('button', { name: 'Try again' })).toBeVisible()
-    expect(screen.getByRole('main')).toContainElement(screen.getByRole('alert'))
+    expect(screen.getByRole('main')).toContainElement(alert)
   })
 })
