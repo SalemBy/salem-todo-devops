@@ -12,8 +12,9 @@ import org.springframework.security.web.SecurityFilterChain;
 
 /**
  * Actuator endpoints are served only on the management port, bound to the loopback address; that
- * address is their protection. This chain keeps the application's session, CSRF and rate-limit
- * rules off them, so probes and scrapers need no login.
+ * address is their protection. This chain keeps the application's login, session and rate-limit
+ * rules off them, so probes and scrapers need no login. CSRF stays on: the exposed endpoints are
+ * read-only, so it never gets in a probe's way, and any write without a token is refused.
  */
 @Configuration
 class ManagementSecurityConfiguration {
@@ -22,7 +23,6 @@ class ManagementSecurityConfiguration {
     SecurityFilterChain managementSecurityFilterChain(HttpSecurity http) throws Exception {
         return http.securityMatcher(EndpointRequest.toAnyEndpoint())
             .authorizeHttpRequests(requests -> requests.anyRequest().permitAll())
-            .csrf(AbstractHttpConfigurer::disable)
             .requestCache(AbstractHttpConfigurer::disable)
             .securityContext(AbstractHttpConfigurer::disable)
             .sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

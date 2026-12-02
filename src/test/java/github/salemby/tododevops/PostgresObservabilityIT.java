@@ -61,6 +61,16 @@ class PostgresObservabilityIT {
     }
 
     @Test
+    void managementWritesNeedACsrfToken() throws Exception {
+        // Only reads are exposed; CSRF stays on so a write without a token is refused before any endpoint.
+        for (String path : List.of("/actuator/health", "/actuator/info", "/actuator/prometheus")) {
+            var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + managementPort + path))
+                .timeout(Duration.ofSeconds(15)).POST(HttpRequest.BodyPublishers.noBody());
+            assertEquals(403, HTTP.send(request.build(), HttpResponse.BodyHandlers.ofString()).statusCode(), path);
+        }
+    }
+
+    @Test
     void infoShowsBuildAndCommit() throws Exception {
         var info = JSON.readTree(management("/actuator/info").body());
         assertFalse(info.path("build").path("version").asString("").isEmpty(), info.toString());
