@@ -129,7 +129,12 @@ function ProjectForm({ onClose, project }: { onClose: () => void; project?: Proj
               autoComplete="off"
               description={keyError ? undefined : KEY_RULE}
               value={key}
-              onChange={(value) => setKey(value.toUpperCase())}
+              onChange={(value) => {
+                setKey(value.toUpperCase())
+                // A new key answers the old refusal (taken, or breaking the rule).
+                create.reset()
+                setInvalid((current) => ({ ...current, key: undefined }))
+              }}
               // Checked on leaving the field too, so a bad key shows before submitting.
               onBlur={() =>
                 key &&

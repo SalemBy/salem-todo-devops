@@ -38,8 +38,10 @@ export function AppShell() {
   const handle = named?.handle as PageHandle | undefined
   // Project pages are named after their project; a key that is not found names no project at all.
   const projectKey = handle?.isProjectPage ? named?.params.key : undefined
-  const { project, isPending: projectPending } = useProjectByKey(projectKey ?? '')
-  const notFound = projectKey !== undefined && !projectPending && !project
+  const projects = useProjectByKey(projectKey ?? '')
+  const project = projects.project
+  // Only a loaded list can say a key is missing; a failed load is the page's error to show.
+  const notFound = projectKey !== undefined && !projects.isPending && !projects.isError && !project
   const title = notFound ? 'Project not found' : handle?.title
   usePageTitle(title)
 

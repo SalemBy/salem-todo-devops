@@ -94,19 +94,23 @@ describe('All projects', () => {
     )
   })
 
-  it('says why an archive was refused and refreshes the list', async () => {
-    const { sent } = renderApp('/', {
+  it('says so when you can no longer archive a project you were removed from', async () => {
+    let removed = false
+    renderApp('/', {
       'GET /api/auth/me': () => json(200, ada),
-      [PROJECTS]: () => json(200, [owned]),
-      'DELETE /api/projects/3': () => problem(409, 'Project is already archived'),
+      [PROJECTS]: () => json(200, removed ? [] : [owned]),
+      'DELETE /api/projects/3': () => {
+        removed = true
+        return problem(404, 'Project not found')
+      },
     })
     await userEvent.click(await screen.findByRole('button', { name: 'Actions for Owned' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Archive' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Archive project' }))
+    // The refetched list drops the project, so the message must outlive its row and dialog.
     expect(
-      (await screen.findAllByText('Project is already archived')).length,
-    ).toBeGreaterThanOrEqual(1)
-    await waitFor(() => expect(sent(PROJECTS).length).toBeGreaterThanOrEqual(2))
+      await screen.findByText('Owned is no longer available to you.', {}, { timeout: 3000 }),
+    ).toBeInTheDocument()
   })
 
   it('opens edit from the actions menu', async () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ProjectRole } from '../api/types'
 import { can, type Capability } from './capabilities'
 
-// Mirrors ProjectRole.java: only OWNER holds PROJECT_WRITE; MANAGER lost it in #69.
+// Mirrors ProjectRole.java: only OWNER holds PROJECT_MANAGE; MANAGER lost it in #69.
 const cases: Array<[ProjectRole, Capability, boolean]> = [
   ['OWNER', 'editProject', true],
   ['OWNER', 'archiveProject', true],

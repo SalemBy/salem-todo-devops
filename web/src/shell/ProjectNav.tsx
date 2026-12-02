@@ -2,6 +2,7 @@ import { Button } from '@astryxdesign/core/Button'
 import { IconButton } from '@astryxdesign/core/IconButton'
 import { VStack } from '@astryxdesign/core/Layout'
 import { SideNavItem, SideNavSection } from '@astryxdesign/core/SideNav'
+import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { Text } from '@astryxdesign/core/Text'
 import { Plus } from 'lucide-react'
 import { matchPath, useLocation } from 'react-router'
@@ -42,9 +43,21 @@ export function ProjectNav({ onCreate }: { onCreate: () => void }) {
     )
   }
 
+  if (projects.isPending) {
+    return (
+      <SideNavSection title="Projects" endContent={create}>
+        <VStack gap={2} padding={2} aria-busy="true" aria-label="Loading projects">
+          {[1, 2, 3].map((n) => (
+            <Skeleton key={n} width="80%" height={16} />
+          ))}
+        </VStack>
+      </SideNavSection>
+    )
+  }
+
   return (
     <SideNavSection title="Projects" endContent={create}>
-      {projects.data?.map((project) => {
+      {projects.data.map((project) => {
         const base = `/projects/${project.key}`
         return (
           <SideNavItem

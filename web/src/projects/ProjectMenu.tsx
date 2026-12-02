@@ -8,7 +8,6 @@ import { Ellipsis } from 'lucide-react'
 import { useState } from 'react'
 import { ApiError } from '../api/client'
 import type { ProjectResponse } from '../api/types'
-import { ApiErrorBanner } from '../components/ApiErrorBanner'
 import { can } from './capabilities'
 import { forgetProject } from './lastProject'
 import { ProjectDialog } from './ProjectDialog'
@@ -23,6 +22,7 @@ export function ProjectMenu({
   onArchived,
 }: {
   project: ProjectResponse
+  /** After the project is archived, or found gone; a page showing only this project leaves. */
   onArchived?: () => void
 }) {
   const [open, setOpen] = useState<'edit' | 'archive' | null>(null)
@@ -87,15 +87,6 @@ function ArchiveDialog({
         <Text>
           It disappears from the app for everyone in the project. Its tasks and history are kept.
         </Text>
-        {archive.isError && (
-          <ApiErrorBanner
-            error={
-              archive.error instanceof ApiError
-                ? archive.error
-                : 'Something went wrong. Try again in a moment.'
-            }
-          />
-        )}
         <HStack gap={2} hAlign="end">
           <Button label="Cancel" variant="secondary" onClick={close} />
           <Button
@@ -109,6 +100,24 @@ function ArchiveDialog({
                   showToast({ body: `${project.name} archived` })
                   close()
                   onArchived?.()
+                },
+                // A toast, not a banner: the refreshed list may drop this project and with it the
+                // dialog. A 404 means you were removed from it, so it is gone for you as well.
+                onError: (error) => {
+                  const gone = error instanceof ApiError && error.status === 404
+                  showToast({
+                    type: 'error',
+                    body: gone
+                      ? `${project.name} is no longer available to you.`
+                      : error instanceof ApiError
+                        ? error.detail
+                        : 'Something went wrong. Try again in a moment.',
+                  })
+                  close()
+                  if (gone) {
+                    forgetProject(project.id)
+                    onArchived?.()
+                  }
                 },
               })
             }

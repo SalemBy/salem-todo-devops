@@ -72,6 +72,17 @@ describe('the sidebar', () => {
     },
   )
 
+  it('shows placeholder rows while the projects load', async () => {
+    renderApp('/', {
+      'GET /api/auth/me': () => json(200, ada),
+      [PROJECTS]: () => new Promise<Response>(() => {}),
+    })
+    const sidebar = await nav()
+    await waitFor(() =>
+      expect(sidebar.querySelector('[aria-busy="true"]')).toHaveAccessibleName('Loading projects'),
+    )
+  })
+
   it('opens the new project dialog', async () => {
     renderApp('/', { 'GET /api/auth/me': () => json(200, ada), [PROJECTS]: () => json(200, []) })
     await userEvent.click(within(await nav()).getByRole('button', { name: 'New project' }))

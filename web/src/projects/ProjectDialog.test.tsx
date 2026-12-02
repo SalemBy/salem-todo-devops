@@ -77,6 +77,18 @@ describe('ProjectDialog, creating', () => {
     expect(screen.getByLabelText(/^Key/)).toHaveAttribute('aria-invalid', 'true')
   })
 
+  it('drops the taken-key message once you change the key', async () => {
+    open({ 'POST /api/projects': () => problem(409, 'Project key already exists') })
+    await fill('Alpha', 'ALP')
+    await create()
+    await screen.findByText('That key is already used by another project.')
+    await userEvent.type(screen.getByLabelText(/^Key/), 'X')
+    // The field itself, not the page-wide announcer, which keeps earlier words.
+    const key = screen.getByLabelText(/^Key/)
+    expect(key).not.toHaveAccessibleDescription(expect.stringContaining('already used'))
+    expect(key).not.toHaveAttribute('aria-invalid', 'true')
+  })
+
   it('places a refused field on that field', async () => {
     open({
       'POST /api/projects': () =>

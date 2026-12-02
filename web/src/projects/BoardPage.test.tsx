@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ada, project } from '../test/fixtures'
-import { json, renderApp } from '../test/renderApp'
+import { json, problem, renderApp } from '../test/renderApp'
 
 const PROJECTS = 'GET /api/projects?active=true'
 const alpha = project({ id: 3, key: 'ALP', name: 'Alpha', role: 'OWNER' })
@@ -17,6 +17,39 @@ afterEach(() => {
 })
 
 describe('the Board page', () => {
+  it('leaves for All projects when the archive finds the project gone', async () => {
+    let removed = false
+    const { router } = renderApp('/projects/ALP/board', {
+      'GET /api/auth/me': () => json(200, ada),
+      [PROJECTS]: () => json(200, removed ? [] : [alpha]),
+      'DELETE /api/projects/3': () => {
+        removed = true
+        return problem(404, 'Project not found')
+      },
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for Alpha' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Archive' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Archive project' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+  })
+
+  it(
+    'says the projects could not be loaded, not that the project is gone',
+    { timeout: 10_000 },
+    async () => {
+      renderApp('/projects/ALP/board', {
+        'GET /api/auth/me': () => json(200, ada),
+        [PROJECTS]: () => problem(500, 'Boom'),
+      })
+      // A 5xx is retried twice before the query gives up.
+      expect(
+        await (await main()).findByRole('button', { name: 'Try again' }, { timeout: 6000 }),
+      ).toBeVisible()
+      expect(screen.queryByRole('heading', { name: 'Project not found' })).toBeNull()
+      expect(document.title).not.toContain('Project not found')
+    },
+  )
+
   it('opens an active project and remembers it', async () => {
     renderApp('/projects/ALP/board', {
       'GET /api/auth/me': () => json(200, ada),
