@@ -11,26 +11,36 @@ const member = project({ id: 6, key: 'MEM', name: 'Membered', role: 'MEMBER' })
 const viewed = project({ id: 7, key: 'VIE', name: 'Viewed', role: 'VIEWER' })
 
 const main = () => within(screen.getByRole('main'))
-const card = (name: string) =>
-  main().getByRole('heading', { name }).closest('[data-project-card]') as HTMLElement
+// The page's link to a project, not the sidebar's.
+const link = (name: string) => {
+  const links = main()
+    .getAllByRole('link', { name: new RegExp(name) })
+    .filter((element) => !element.closest('nav'))
+  expect(links).toHaveLength(1)
+  return links[0] as HTMLElement
+}
+// A project row: the list item holding the link that opens the project.
+const row = (name: string) => link(name).closest('li') as HTMLElement
 
 afterEach(() => {
   vi.unstubAllGlobals()
 })
 
 describe('All projects', () => {
-  it('shows each project as a card with its key, description and your role', async () => {
+  it('lists each project as a row with its key, description and your role', async () => {
     renderApp('/', {
       'GET /api/auth/me': () => json(200, ada),
       [PROJECTS]: () => json(200, [owned, viewed]),
     })
-    await screen.findByRole('heading', { name: 'Owned' })
-    const own = within(card('Owned'))
+    await screen.findAllByRole('link', { name: /Owned/ })
+    const own = within(row('Owned'))
     expect(own.getByText('OWN')).toBeInTheDocument()
     expect(own.getByText('Mine')).toBeInTheDocument()
     expect(own.getByText('Owner')).toBeInTheDocument()
-    expect(own.getByRole('link', { name: 'Owned' })).toHaveAttribute('href', '/projects/OWN/board')
-    expect(within(card('Viewed')).getByText('Viewer')).toBeInTheDocument()
+    expect(link('Owned')).toHaveAttribute('href', '/projects/OWN/board')
+    expect(within(row('Viewed')).getByText('Viewer')).toBeInTheDocument()
+    // The role is plain text: Astryx keeps badges for counts.
+    expect(own.getByText('Owner').closest('.astryx-badge')).toBeNull()
   })
 
   it('gives only owners the actions menu', async () => {
@@ -38,7 +48,7 @@ describe('All projects', () => {
       'GET /api/auth/me': () => json(200, ada),
       [PROJECTS]: () => json(200, [owned, managed, member, viewed]),
     })
-    await screen.findByRole('heading', { name: 'Owned' })
+    await screen.findAllByRole('link', { name: /Owned/ })
     expect(main().getByRole('button', { name: 'Actions for Owned' })).toBeInTheDocument()
     for (const name of ['Managed', 'Membered', 'Viewed'])
       expect(main().queryByRole('button', { name: `Actions for ${name}` })).toBeNull()
@@ -46,7 +56,10 @@ describe('All projects', () => {
 
   it('invites you to create your first project', async () => {
     renderApp('/', { 'GET /api/auth/me': () => json(200, ada), [PROJECTS]: () => json(200, []) })
-    expect(await screen.findByRole('heading', { name: 'No projects yet' })).toBeInTheDocument()
+    // Under the page's h1, so the outline does not skip a level.
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'No projects yet' }),
+    ).toBeInTheDocument()
     await userEvent.click(main().getByRole('button', { name: 'Create your first project' }))
     await waitFor(() => expect(screen.getByRole('heading', { name: 'New project' })).toBeVisible())
   })
@@ -66,13 +79,19 @@ describe('All projects', () => {
     expect(await screen.findByRole('heading', { name: 'Archive Owned?' })).toBeVisible()
     expect(
       screen.getByText(
-        'It disappears from the app for everyone in the project. Restoring archived projects comes later.',
+        'It disappears from the app for everyone in the project. Its tasks and history are kept.',
       ),
     ).toBeInTheDocument()
     expect(sent('DELETE /api/projects/3')).toHaveLength(0)
     await userEvent.click(screen.getByRole('button', { name: 'Archive project' }))
     await waitFor(() => expect(sent('DELETE /api/projects/3')).toHaveLength(1))
-    await waitFor(() => expect(main().queryByRole('heading', { name: 'Owned' })).toBeNull())
+    await waitFor(() =>
+      expect(
+        main()
+          .queryAllByRole('link', { name: /Owned/ })
+          .filter((e) => !e.closest('nav')),
+      ).toHaveLength(0),
+    )
   })
 
   it('says why an archive was refused and refreshes the list', async () => {

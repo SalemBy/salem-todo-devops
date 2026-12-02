@@ -37,7 +37,7 @@ export const routes: RouteObject[] = [
       {
         path: 'projects/:key/board',
         element: <BoardPage />,
-        handle: { title: 'Board', crumbParam: 'key' } satisfies PageHandle,
+        handle: { title: 'Board', isProjectPage: true } satisfies PageHandle,
       },
       {
         path: '*',

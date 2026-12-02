@@ -50,6 +50,13 @@ describe('ProjectDialog, creating', () => {
     expect(sent('POST /api/projects')).toHaveLength(0)
   })
 
+  it('checks the key when you leave the field', async () => {
+    open({})
+    await userEvent.type(await screen.findByLabelText(/^Key/), 'a-b')
+    await userEvent.tab()
+    expect(screen.getByLabelText(/^Key/)).toHaveAttribute('aria-invalid', 'true')
+  })
+
   it('asks for a name without sending anything', async () => {
     const { sent } = open({})
     await fill('', 'ALP')
@@ -103,8 +110,10 @@ describe('ProjectDialog, editing', () => {
     const { sent } = open({ 'PUT /api/projects/5': () => json(200, project()) }, project())
     const name = await screen.findByLabelText(/^Name/)
     expect(name).toHaveValue('Alpha')
-    expect(screen.queryByRole('textbox', { name: /^Key/ })).toBeNull()
-    expect(screen.getByText('ALP')).toBeInTheDocument()
+    const key = screen.getByRole('textbox', { name: /^Key/ })
+    expect(key).toHaveValue('ALP')
+    expect(key).toHaveAttribute('readonly')
+    expect(key).toHaveAccessibleDescription(expect.stringContaining('Keys cannot change.'))
     await userEvent.clear(name)
     await userEvent.type(name, 'Alpha two')
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))

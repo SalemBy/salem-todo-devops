@@ -1,11 +1,9 @@
-import { Badge } from '@astryxdesign/core/Badge'
 import { Button } from '@astryxdesign/core/Button'
-import { Card } from '@astryxdesign/core/Card'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
-import { Grid } from '@astryxdesign/core/Grid'
 import { HStack, VStack } from '@astryxdesign/core/Layout'
-import { Link } from '@astryxdesign/core/Link'
-import { Heading, Text } from '@astryxdesign/core/Text'
+import { List, ListItem } from '@astryxdesign/core/List'
+import { Skeleton } from '@astryxdesign/core/Skeleton'
+import { Text } from '@astryxdesign/core/Text'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { ApiError } from '../api/client'
@@ -23,7 +21,7 @@ const ROLE_LABEL: Record<ProjectRole, string> = {
   VIEWER: 'Viewer',
 }
 
-/** Your active projects as cards; archived ones never show in the web UI. */
+/** Your active projects, one row each; archived ones never show in the web UI. */
 export function AllProjectsPage() {
   const projects = useProjects()
   const [creating, setCreating] = useState(false)
@@ -37,7 +35,14 @@ export function AllProjectsPage() {
   )
 
   let body
-  if (projects.isPending) body = null
+  if (projects.isPending)
+    body = (
+      <List hasDividers aria-busy="true" aria-label="Loading projects">
+        {[1, 2, 3].map((n) => (
+          <ListItem key={n} label={<Skeleton width={220} height={16} />} />
+        ))}
+      </List>
+    )
   else if (projects.isError)
     body = (
       <VStack gap={4} maxWidth={520}>
@@ -58,6 +63,7 @@ export function AllProjectsPage() {
   else if (projects.data.length === 0)
     body = (
       <EmptyState
+        headingLevel={2}
         icon={<SalemCat pose="asleep" size={140} />}
         title="No projects yet"
         description="Salem is napping until there is work to do. A project holds its own board, tasks and team."
@@ -68,11 +74,11 @@ export function AllProjectsPage() {
     body = (
       <VStack gap={4}>
         <HStack hAlign="end">{newProject('New project')}</HStack>
-        <Grid columns={{ minWidth: 280, max: 4 }} gap={4}>
+        <List hasDividers>
           {projects.data.map((project) => (
-            <ProjectCard key={project.id} project={project} />
+            <ProjectRow key={project.id} project={project} />
           ))}
-        </Grid>
+        </List>
       </VStack>
     )
 
@@ -84,26 +90,24 @@ export function AllProjectsPage() {
   )
 }
 
-function ProjectCard({ project }: { project: ProjectResponse }) {
+function ProjectRow({ project }: { project: ProjectResponse }) {
   return (
-    <Card data-project-card>
-      <VStack gap={2}>
-        <HStack hAlign="between" vAlign="center" gap={2}>
+    <ListItem
+      href={`/projects/${project.key}/board`}
+      startContent={
+        <HStack width={64}>
           <Text color="secondary">{project.key}</Text>
-          <HStack gap={1} vAlign="center">
-            <Badge label={ROLE_LABEL[project.role]} />
-            <ProjectMenu project={project} />
-          </HStack>
         </HStack>
-        <Heading level={2}>
-          <Link href={`/projects/${project.key}/board`}>{project.name}</Link>
-        </Heading>
-        {project.description && (
-          <Text color="secondary" maxLines={3}>
-            {project.description}
-          </Text>
-        )}
-      </VStack>
-    </Card>
+      }
+      label={<Text weight="semibold">{project.name}</Text>}
+      description={project.description ?? undefined}
+      endContent={
+        // A fixed width keeps the role column aligned whether or not the row has a menu.
+        <HStack gap={2} vAlign="center" hAlign="between" width={112}>
+          <Text color="secondary">{ROLE_LABEL[project.role]}</Text>
+          <ProjectMenu project={project} />
+        </HStack>
+      }
+    />
   )
 }

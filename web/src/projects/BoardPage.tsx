@@ -1,13 +1,12 @@
 import { Button } from '@astryxdesign/core/Button'
-import { HStack, VStack } from '@astryxdesign/core/Layout'
+import { VStack } from '@astryxdesign/core/Layout'
 import { Link } from '@astryxdesign/core/Link'
-import { Heading, Text } from '@astryxdesign/core/Text'
+import { Text } from '@astryxdesign/core/Text'
 import { useEffect } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { ApiError } from '../api/client'
 import { ApiErrorBanner } from '../components/ApiErrorBanner'
 import { rememberProject } from './lastProject'
-import { ProjectMenu } from './ProjectMenu'
 import { useProjectByKey } from './queries'
 
 /**
@@ -16,7 +15,6 @@ import { useProjectByKey } from './queries'
  */
 export function BoardPage() {
   const { key = '' } = useParams()
-  const navigate = useNavigate()
   const { project, isPending, isError, error, refetch } = useProjectByKey(key)
 
   useEffect(() => {
@@ -35,24 +33,14 @@ export function BoardPage() {
         <Button label="Try again" onClick={() => void refetch()} />
       </VStack>
     )
+  // The shell's header says "Project not found"; the page says why and offers a way back.
   if (!project)
     return (
-      <VStack gap={2}>
-        <Heading level={2}>Project not found</Heading>
-        <Text color="secondary">
-          It may have been archived, or you are no longer a member.{' '}
-          <Link href="/">Go to all projects</Link>
-        </Text>
-      </VStack>
+      <Text color="secondary">
+        It may have been archived, or you are no longer a member.{' '}
+        <Link href="/">Go to all projects</Link>
+      </Text>
     )
 
-  return (
-    <VStack gap={4}>
-      <HStack hAlign="between" vAlign="center" gap={2}>
-        <Heading level={2}>{project.name}</Heading>
-        <ProjectMenu project={project} onArchived={() => void navigate('/', { replace: true })} />
-      </HStack>
-      <Text color="secondary">The board arrives in the next update.</Text>
-    </VStack>
-  )
+  return <Text color="secondary">The board arrives in the next update.</Text>
 }

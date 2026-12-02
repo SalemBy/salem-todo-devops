@@ -3,6 +3,7 @@ import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu'
 import { HStack, VStack } from '@astryxdesign/core/Layout'
 import { Text } from '@astryxdesign/core/Text'
+import { useToast } from '@astryxdesign/core/Toast'
 import { Ellipsis } from 'lucide-react'
 import { useState } from 'react'
 import { ApiError } from '../api/client'
@@ -70,6 +71,7 @@ function ArchiveDialog({
   onArchived?: () => void
 }) {
   const archive = useArchiveProject(project.id)
+  const showToast = useToast()
   const close = () => {
     archive.reset()
     onClose()
@@ -83,8 +85,7 @@ function ArchiveDialog({
           onOpenChange={(next) => !next && close()}
         />
         <Text>
-          It disappears from the app for everyone in the project. Restoring archived projects comes
-          later.
+          It disappears from the app for everyone in the project. Its tasks and history are kept.
         </Text>
         {archive.isError && (
           <ApiErrorBanner
@@ -105,6 +106,7 @@ function ArchiveDialog({
               archive.mutate(undefined, {
                 onSuccess: () => {
                   forgetProject(project.id)
+                  showToast({ body: `${project.name} archived` })
                   close()
                   onArchived?.()
                 },

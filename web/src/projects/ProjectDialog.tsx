@@ -1,9 +1,9 @@
 import { Button } from '@astryxdesign/core/Button'
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
 import { HStack, VStack } from '@astryxdesign/core/Layout'
-import { Text } from '@astryxdesign/core/Text'
 import { TextArea } from '@astryxdesign/core/TextArea'
 import { TextInput } from '@astryxdesign/core/TextInput'
+import { useToast } from '@astryxdesign/core/Toast'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { ApiError } from '../api/client'
@@ -42,6 +42,7 @@ export function ProjectDialog({
 
 function ProjectForm({ onClose, project }: { onClose: () => void; project?: ProjectResponse }) {
   const navigate = useNavigate()
+  const showToast = useToast()
   const create = useCreateProject()
   const update = useUpdateProject(project?.id ?? 0)
   const save = project ? update : create
@@ -74,7 +75,15 @@ function ProjectForm({ onClose, project }: { onClose: () => void; project?: Proj
     if (checks.name || checks.key) return
     const text = description.trim() ? description : null
     if (project) {
-      update.mutate({ name: trimmed, description: text }, { onSuccess: onClose })
+      update.mutate(
+        { name: trimmed, description: text },
+        {
+          onSuccess: () => {
+            onClose()
+            showToast({ body: 'Saved' })
+          },
+        },
+      )
     } else {
       create.mutate(
         { name: trimmed, key, description: text },
@@ -105,9 +114,13 @@ function ProjectForm({ onClose, project }: { onClose: () => void; project?: Proj
             status={fieldStatus(nameError)}
           />
           {project ? (
-            <Text color="secondary">
-              Key <Text weight="semibold">{project.key}</Text> (it cannot change)
-            </Text>
+            <TextInput
+              label="Key"
+              htmlName="key"
+              isReadOnly
+              description="Keys cannot change."
+              value={project.key}
+            />
           ) : (
             <TextInput
               label="Key"
@@ -117,6 +130,14 @@ function ProjectForm({ onClose, project }: { onClose: () => void; project?: Proj
               description={keyError ? undefined : KEY_RULE}
               value={key}
               onChange={(value) => setKey(value.toUpperCase())}
+              // Checked on leaving the field too, so a bad key shows before submitting.
+              onBlur={() =>
+                key &&
+                setInvalid((current) => ({
+                  ...current,
+                  key: KEY_PATTERN.test(key) ? undefined : KEY_RULE,
+                }))
+              }
               status={fieldStatus(keyError)}
             />
           )}

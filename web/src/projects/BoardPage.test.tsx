@@ -24,7 +24,13 @@ describe('the Board page', () => {
     })
     expect(await screen.findByRole('heading', { level: 1, name: 'Board' })).toBeInTheDocument()
     expect(await (await main()).findByText('The board arrives in the next update.')).toBeVisible()
-    expect(screen.getByText('ALP /')).toBeInTheDocument()
+    // The crumb is the project's name, linking to it; the page does not repeat the name.
+    expect(screen.getByRole('link', { name: 'Alpha' })).toHaveAttribute(
+      'href',
+      '/projects/ALP/board',
+    )
+    expect(screen.getByRole('button', { name: 'Actions for Alpha' })).toBeInTheDocument()
+    expect((await main()).queryByRole('heading', { name: 'Alpha' })).toBeNull()
     await waitFor(() => expect(localStorage.getItem(STORED)).toBe('3'))
     await waitFor(() => expect(document.title).toBe('Board · Salem Todo DevOps'))
   })
@@ -35,8 +41,12 @@ describe('the Board page', () => {
       'GET /api/auth/me': () => json(200, ada),
       [PROJECTS]: () => json(200, [alpha]),
     })
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Project not found' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/OLD/)).toBeNull()
+    await waitFor(() => expect(document.title).toBe('Project not found · Salem Todo DevOps'))
     const page = await main()
-    expect(await page.findByText('Project not found')).toBeInTheDocument()
     expect(page.getByRole('link', { name: 'Go to all projects' })).toHaveAttribute('href', '/')
     expect(page.queryByText('The board arrives in the next update.')).toBeNull()
     expect(localStorage.getItem(STORED)).toBe('3')
