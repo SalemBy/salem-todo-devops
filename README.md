@@ -89,8 +89,12 @@ return 503.
 ## Web UI
 
 The web UI lives in `web/`: React, TypeScript and Vite. It is under construction
-(#74); today it has its foundation and the sign-in pages. You need Node 22 LTS (`web/.nvmrc`)
-and npm. With the API running:
+(#74); today it has its foundation, the sign-in pages and your projects. The sidebar
+lists your active projects, All projects shows them as cards, and owners create, edit and
+archive projects there. Each project has a board page (its columns come next). Logging in
+lands in the last project you opened, remembered in the browser by its ID. Archived
+projects, tasks and labels never show in the web UI, although the API still serves them.
+You need Node 22 LTS (`web/.nvmrc`) and npm. With the API running:
 
 ```powershell
 cd web
