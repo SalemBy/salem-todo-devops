@@ -95,7 +95,9 @@ function ProjectRow({ project }: { project: ProjectResponse }) {
     <ListItem
       href={`/projects/${project.key}/board`}
       startContent={
-        <HStack width={64}>
+        // A minimum, not a fixed width: short keys line up, a long one (up to 10 characters) pushes
+        // the name over instead of running under it.
+        <HStack style={{ minWidth: 'calc(var(--spacing-8) * 2)' }}>
           <Text color="secondary">{project.key}</Text>
         </HStack>
       }

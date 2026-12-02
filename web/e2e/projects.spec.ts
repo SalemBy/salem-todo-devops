@@ -89,3 +89,28 @@ test('the sidebar and the card menu work from the keyboard', async ({ page }) =>
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(new RegExp(`/projects/${key}/board$`))
 })
+
+test('a long project key never runs under the name or description', async ({ page }) => {
+  await signIn(page.request)
+  // 10 characters, the longest a key may be, in wide letters.
+  const key = `WMWMWW${letters()}`
+  const name = `Wide ${key}`
+  await page.request.post('/api/projects', {
+    headers: await csrf(page.request),
+    data: { name, key, description: 'A description long enough to fill the row' },
+  })
+
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/')
+    const row = page
+      .getByRole('main')
+      .getByRole('listitem')
+      .filter({ has: page.getByRole('link', { name: new RegExp(`^${name} `) }) })
+    const keyBox = await row.getByText(key, { exact: true }).boundingBox()
+    for (const text of [name, 'A description long enough to fill the row']) {
+      const box = await row.getByText(text, { exact: true }).boundingBox()
+      expect(keyBox!.x + keyBox!.width, `${text} at ${width}px`).toBeLessThanOrEqual(box!.x)
+    }
+  }
+})
